@@ -1,0 +1,32 @@
+services:
+  agent:
+    image: ghcr.io/vkhurana/agent-workspace:latest
+    build:
+      context: .
+    container_name: agent-${PROJECT_NAME:-workspace}
+    # on macOS/anywhere uid != 1000: run with `UID_GID=$(id -u):$(id -g) docker compose run ...`
+    user: "${UID_GID:-1000:1000}"
+    stdin_open: true
+    tty: true
+    working_dir: /workspace
+    environment:
+      GH_TOKEN: ${GH_TOKEN:-}
+      COPILOT_GITHUB_TOKEN: ${COPILOT_GITHUB_TOKEN:-}
+    volumes:
+      # project workspace (rw) - survives container deletion, resumable
+      - ${PROJECT_DIR:?set PROJECT_DIR to the host project path}:/workspace
+      # opencode config (ro)
+      - ~/.config/opencode:/home/node/.config/opencode:ro
+      # opencode data: sessions, auth.json, snapshots (rw - needed for resume)
+      - ~/.local/share/opencode:/home/node/.local/share/opencode
+      # opencode cache (rw)
+      - ~/.cache/opencode:/home/node/.cache/opencode
+      # github copilot cli credentials (rw - written on login)
+      - ~/.copilot:/home/node/.copilot
+      # git config (ro) + credentials/credential store (rw)
+      - ~/.gitconfig:/home/node/.gitconfig:ro
+      - ~/.config/git:/home/node/.config/git
+      # gh cli credentials (rw - written on `gh auth login`)
+      - ~/.config/gh:/home/node/.config/gh
+      # ssh keys for git+ssh pushes (ro)
+      - ~/.ssh:/home/node/.ssh:ro
